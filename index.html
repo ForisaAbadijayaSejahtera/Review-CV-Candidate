@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI CV Reviewer - Analisis Kandidat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+        .glass-effect { backdrop-filter: blur(10px); background: rgba(255, 255, 255, 0.95); }
+        .pulse-ring { animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.2); opacity: 0; }
+        }
+        .slide-in { animation: slideIn 0.5s ease-out; }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .progress-ring { transform: rotate(-90deg); }
+        .score-animation { transition: stroke-dashoffset 1.5s ease-in-out; }
+        .hover-card { transition: all 0.3s ease; }
+        .hover-card:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <div class="gradient-bg text-white py-8 px-4 shadow-2xl relative overflow-hidden">
+        <div class="absolute inset-0 opacity-10">
+            <div class="absolute top-0 left-0 w-64 h-64 bg-white rounded-full mix-blend-overlay filter blur-3xl transform -translate-x-1/2 -translate-y-1/2"></div>
+            <div class="absolute bottom-0 right-0 w-96 h-96 bg-white rounded-full mix-blend-overlay filter blur-3xl transform translate-x-1/2 translate-y-1/2"></div>
+        </div>
+        <div class="max-w-7xl mx-auto relative z-10">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center backdrop-blur-sm">
+                        <i class="fas fa-file-alt text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-bold tracking-tight">AI CV Reviewer</h1>
+                        <p class="text-blue-100 text-sm">Sistem Analisis Kandidat Berbasis AI</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 bg-white/10 px-4 py-2 rounded-full backdrop-blur-sm">
+                    <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                    <span class="text-sm font-medium">Powered by Groq</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="max-w-7xl mx-auto p-6 space-y-6">
+        <!-- API Key Configuration -->
+        <div class="glass-effect rounded-2xl shadow-xl p-6 border border-gray-100">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-800 flex items-center">
+                    <i class="fas fa-key text-purple-600 mr-2"></i>
+                    Konfigurasi API
+                </h2>
+                <button onclick="toggleApiKey()" class="text-sm text-purple-600 hover:text-purple-800 font-medium">
+                    <i class="fas fa-eye mr-1"></i> <span id="toggleText">Tampilkan</span>
+                </button>
+            </div>
+            <div class="relative">
+                <input type="password" id="apiKey" placeholder="Masukkan Groq API Key Anda (gsk_...)" 
+                    class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-purple-500 focus:outline-none transition-all text-gray-700 font-mono text-sm">
+                <div class="absolute right-3 top-3 text-gray-400">
+                    <i class="fas fa-shield-alt"></i>
+                </div>
+            </div>
+            <p class="text-xs text-gray-500 mt-2">
+                <i class="fas fa-info-circle mr-1"></i>
+                API Key disimpan di browser Anda (localStorage) dan tidak dikirim ke server manapun kecuali Groq API.
+            </p>
+        </div>
+
+        <div class="grid lg:grid-cols-2 gap-6">
+            <!-- Left Column: Input Form -->
+            <div class="space-y-6">
+                <!-- Job Requirements -->
+                <div class="glass-effect rounded-2xl shadow-xl p-6 border border-gray-100 hover-card">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-briefcase text-blue-600 mr-2"></i>
+                        Kualifikasi Posisi
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Posisi yang Dilamar</label>
+                            <input type="text" id="jobPosition" placeholder="Contoh: Senior Frontend Developer" 
+                                class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:outline-none transition-all">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Persyaratan Wajib (Hard Skills)</label>
+                            <textarea id="hardSkills" rows="3" placeholder="Contoh: React.js, TypeScript, 5 tahun pengalaman, etc." 
+                                class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:outline-none transition-all resize-none"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Kualifikasi Tambahan (Soft Skills)</label>
+                            <textarea id="softSkills" rows="3" placeholder="Contoh: Leadership, komunikasi, problem solving, etc." 
+                                class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:outline-none transition-all resize-none"></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">Catatan Tambahan</label>
+                            <textarea id="additionalNotes" rows="2" placeholder="Budget, urgency, culture fit, etc." 
+                                class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-blue-500 focus:outline-none transition-all resize-none"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CV Upload -->
+                <div class="glass-effect rounded-2xl shadow-xl p-6 border border-gray-100 hover-card">
+                    <h2 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-cloud-upload-alt text-green-600 mr-2"></i>
+                        Upload CV Kandidat
+                    </h2>
+                    
+                    <div id="dropZone" class="border-3 border-dashed border-gray-300 rounded-2xl p-8 text-center transition-all hover:border-purple-500 hover:bg-purple-50 cursor-pointer relative overflow-hidden">
+                        <input type="file" id="cvFile" accept=".pdf,.doc,.docx,.txt" class="hidden" onchange="handleFileSelect(event)">
+                        <div id="uploadPrompt">
+                            <div class="w-20 h-20 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4 pulse-ring">
+                                <i class="fas fa-file-upload text-3xl text-purple-600"></i>
+                            </div>
+                            <p class="text-lg font-semibold text-gray-700 mb-2">Klik atau drag & drop CV di sini</p>
+                            <p class="text-sm text-gray-500">Support PDF, DOC, DOCX, TXT (Max 10MB)</p>
+                        </div>
+                        <div id="fileInfo" class="hidden">
+                            <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-check text-3xl text-green-600"></i>
+                            </div>
+                            <p class="text-lg font-semibold text-gray-800" id="fileName"></p>
+                            <p class="text-sm text-gray-500 mt-1" id="fileSize"></p>
+                            <button onclick="clearFile()" class="mt-3 text-red-500 hover:text-red-700 text-sm font-medium">
+                                <i class="fas fa-trash mr-1"></i> Hapus File
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Atau paste teks CV:</label>
+                        <textarea id="cvText" rows="6" placeholder="Paste isi CV di sini jika tidak ada file..." 
+                            class="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-green-500 focus:outline-none transition-all resize-none text-sm"></textarea>
+                    </div>
+                </div>
+
+                <button onclick="analyzeCV()" id="analyzeBtn" 
+                    class="w-full bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold py-4 rounded-2xl shadow-lg hover:shadow-2xl transform hover:-translate-y-1 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center space-x-2">
+                    <i class="fas fa-robot text-xl"></i>
+                    <span>Analisis Kandidat</span>
+                </button>
+            </div>
+
+            <!-- Right Column: Results -->
+            <div class="space-y-6">
+                <!-- Empty State -->
+                <div id="emptyState" class="glass-effect rounded-2xl shadow-xl p-12 border border-gray-100 text-center h-full flex flex-col items-center justify-center min-h-[600px]">
+                    <div class="w-32 h-32 bg-gradient-to-br from-purple-100 to-blue-100 rounded-full flex items-center justify-center mb-6">
+                        <i class="fas fa-clipboard-check text-5xl text-purple-400"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">Siap Menganalisis</h3>
+                    <p class="text-gray-500 max-w-sm">Isi formulir kualifikasi dan upload CV untuk mendapatkan analisis AI lengkap dengan rekomendasi.</p>
+                </div>
+
+                <!-- Loading State -->
+                <div id="loadingState" class="hidden glass-effect rounded-2xl shadow-xl p-12 border border-gray-100 text-center">
+                    <div class="relative w-32 h-32 mx-auto mb-6">
+                        <div class="absolute inset-0 border-4 border-purple-200 rounded-full"></div>
+                        <div class="absolute inset-0 border-4 border-purple-600 rounded-full border-t-transparent animate-spin"></div>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <i class="fas fa-brain text-3xl text-purple-600 animate-pulse"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-800 mb-2">AI Sedang Menganalisis...</h3>
+                    <p class="text-gray-500" id="loadingText">Membaca CV dan membandingkan dengan kualifikasi...</p>
+                </div>
+
+                <!-- Results -->
+                <div id="results" class="hidden space-y-6 slide-in">
+                    <!-- Score Card -->
+                    <div class="glass-effect rounded-2xl shadow-xl p-8 border border-gray-100 text-center relative overflow-hidden">
+                        <div class="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-red-500 via-yellow-500 to-green-500"></div>
+                        
+                        <h3 class="text-lg font-semibold text-gray-700 mb-6">Skor Kecocokan</h3>
+                        
+                        <div class="relative w-48 h-48 mx-auto mb-6">
+                            <svg class="w-full h-full progress-ring" viewBox="0 0 120 120">
+                                <circle cx="60" cy="60" r="54" fill="none" stroke="#e5e7eb" stroke-width="8"/>
+                                <circle id="scoreCircle" cx="60" cy="60" r="54" fill="none" stroke="url(#gradient)" stroke-width="8" 
+                                    stroke-linecap="round" stroke-dasharray="339.292" stroke-dashoffset="339.292" 
+                                    class="score-animation"/>
+                                <defs>
+                                    <linearGradient id="gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                        <stop offset="0%" style="stop-color:#667eea"/>
+                                        <stop offset="100%" style="stop-color:#764ba2"/>
+                                    </linearGradient>
+                                </defs>
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center">
+                                <span id="scoreValue" class="text-5xl font-bold text-gray-800">0%</span>
+                                <span id="scoreLabel" class="text-sm font-medium text-gray-500 mt-1">Match</span>
+                            </div>
+                        </div>
+
+                        <div id="recommendationBadge" class="inline-flex items-center px-6 py-3 rounded-full text-white font-bold text-lg shadow-lg transform transition-all hover:scale-105">
+                            <i class="fas fa-check-circle mr-2"></i>
+                            <span id="recommendationText">Rekomendasi</span>
+                        </div>
+                    </div>
+
+                    <!-- Analysis Details -->
+                    <div class="glass-effect rounded-2xl shadow-xl p-6 border border-gray-100">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                            <i class="fas fa-chart-bar text-purple-600 mr-2"></i>
+                            Detail Analisis
+                        </h3>
+                        
+                        <div class="space-y-4">
+                            <div class="bg-green-50 rounded-xl p-4 border-l-4 border-green-500">
+                                <h4 class="font-semibold text-green-800 mb-2 flex items-center">
+                                    <i class="fas fa-thumbs-up mr-2"></i> Kelebihan
+                                </h4>
+                                <ul id="strengthsList" class="space-y-2 text-sm text-green-700">
+                                    <!-- Dynamic content -->
+                                </ul>
+                            </div>
+
+                            <div class="bg-red-50 rounded-xl p-4 border-l-4 border-red-500">
+                                <h4 class="font-semibold text-red-800 mb-2 flex items-center">
+                                    <i class="fas fa-exclamation-triangle mr-2"></i> Kekurangan
+                                </h4>
+                                <ul id="weaknessesList" class="space-y-2 text-sm text-red-700">
+                                    <!-- Dynamic content -->
+                                </ul>
+                            </div>
+
+                            <div class="bg-blue-50 rounded-xl p-4 border-l-4 border-blue-500">
+                                <h4 class="font-semibold text-blue-800 mb-2 flex items-center">
+                                    <i class="fas fa-lightbulb mr-2"></i> Rekomendasi Tindak Lanjut
+                                </h4>
+                                <p id="recommendationDetail" class="text-sm text-blue-700 leading-relaxed">
+                                    <!-- Dynamic content -->
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Skills Match -->
+                    <div class="glass-effect rounded-2xl shadow-xl p-6 border border-gray-100">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                            <i class="fas fa-puzzle-piece text-orange-600 mr-2"></i>
+                            Analisis Skill
+                        </h3>
+                        <div id="skillsAnalysis" class="space-y-3">
+                            <!-- Dynamic content -->
+                        </div>
+                    </div>
+
+                    <!-- Experience Analysis -->
+                    <div class="glass-effect rounded-2xl shadow-xl p-6 border border-gray-100">
+                        <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center">
+                            <i class="fas fa-user-tie text-indigo-600 mr-2"></i>
+                            Analisis Pengalaman
+                        </h3>
+                        <div id="experienceAnalysis" class="text-sm text-gray-600 leading-relaxed">
+                            <!-- Dynamic content -->
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex space-x-3">
+                        <button onclick="resetAnalysis()" class="flex-1 bg-gray-100 text-gray-700 font-semibold py-3 rounded-xl hover:bg-gray-200 transition-all flex items-center justify-center">
+                            <i class="fas fa-redo mr-2"></i> Analisis Baru
+                        </button>
+                        <button onclick="printReport()" class="flex-1 bg-purple-600 text-white font-semibold py-3 rounded-xl hover:bg-purple-700 transition-all flex items-center justify-center">
+                            <i class="fas fa-print mr-2"></i> Cetak Laporan
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let currentFile = null;
+        let analysisResult = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            const savedApiKey = localStorage.getItem('groq_api_key');
+            if (savedApiKey) {
+                document.getElementById('apiKey').value = savedApiKey;
+            }
+
+            // Drag and drop
+            const dropZone = document.getElementById('dropZone');
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.add('border-purple-500', 'bg-purple-50');
+                });
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.remove('border-purple-500', 'bg-purple-50');
+                });
+            });
+
+            dropZone.addEventListener('drop', handleDrop);
+            dropZone.addEventListener('click', () => document.getElementById('cvFile').click());
+        });
+
+        function toggleApiKey() {
+            const input = document.getElementById('apiKey');
+            const text = document.getElementById('toggleText');
+            if (input.type === 'password') {
+                input.type = 'text';
+                text.textContent = 'Sembunyikan';
+            } else {
+                input.type = 'password';
+                text.textContent = 'Tampilkan';
+            }
+        }
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            if (files.length) handleFiles(files[0]);
+        }
+
+        function handleFileSelect(e) {
+            if (e.target.files.length) handleFiles(e.target.files[0]);
+        }
+
+        function handleFiles(file) {
+            if (file.size > 10 * 1024 * 1024) {
+                alert('File terlalu besar. Maksimal 10MB.');
+                return;
+            }
+            
+            currentFile = file;
+            document.getElementById('uploadPrompt').classList.add('hidden');
+            document.getElementById('fileInfo').classList.remove('hidden');
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatFileSize(file.size);
+            
+            // Auto extract text if PDF
+            if (file.type === 'application/pdf') {
+                extractPDFText(file);
+            }
+        }
+
+        function clearFile() {
+            currentFile = null;
+            document.getElementById('cvFile').value = '';
+            document.getElementById('uploadPrompt').classList.remove('hidden');
+            document.getElementById('fileInfo').classList.add('hidden');
+            document.getElementById('cvText').value = '';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        async function extractPDFText(file) {
+            // Simulasi ekstraksi untuk demo (dalam produksi gunakan pdf.js)
+            document.getElementById('loadingText').textContent = 'Mengekstrak teks dari PDF...';
+        }
+
+        async function analyzeCV() {
+            const apiKey = document.getElementById('apiKey').value.trim();
+            const jobPosition = document.getElementById('jobPosition').value.trim();
+            const hardSkills = document.getElementById('hardSkills').value.trim();
+            const softSkills = document.getElementById('softSkills').value.trim();
+            const additionalNotes = document.getElementById('additionalNotes').value.trim();
+            let cvContent = document.getElementById('cvText').value.trim();
+
+            // Validation
+            if (!apiKey) {
+                alert('Mohon masukkan Groq API Key terlebih dahulu.');
+                return;
+            }
+
+            if (!jobPosition || !hardSkills) {
+                alert('Mohon isi posisi dan persyaratan wajib.');
+                return;
+            }
+
+            if (!cvContent && !currentFile) {
+                alert('Mohon upload CV atau paste teks CV.');
+                return;
+            }
+
+            // Save API key
+            localStorage.setItem('groq_api_key', apiKey);
+
+            // If file exists but no text extracted, read as text (simplified)
+            if (currentFile && !cvContent) {
+                try {
+                    cvContent = await readFileAsText(currentFile);
+                } catch (e) {
+                    cvContent = `[File: ${currentFile.name}] - Mohon paste isi CV secara manual atau pastikan file adalah .txt`;
+                }
+            }
+
+            // Show loading
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+
+            // Update loading steps
+            const loadingTexts = [
+                'Membaca CV dan membandingkan dengan kualifikasi...',
+                'Menganalisis pengalaman kerja dan pendidikan...',
+                'Mengevaluasi kecocokan skill...',
+                'Menghitung skor dan membuat rekomendasi...'
+            ];
+            
+            let step = 0;
+            const loadingInterval = setInterval(() => {
+                if (step < loadingTexts.length) {
+                    document.getElementById('loadingText').textContent = loadingTexts[step];
+                    step++;
+                }
+            }, 1000);
+
+            try {
+                const result = await callGroqAPI(apiKey, {
+                    jobPosition,
+                    hardSkills,
+                    softSkills,
+                    additionalNotes,
+                    cvContent
+                });
+
+                clearInterval(loadingInterval);
+                displayResults(result);
+            } catch (error) {
+                clearInterval(loadingInterval);
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('emptyState').classList.remove('hidden');
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function readFileAsText(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.onerror = reject;
+                reader.readAsText(file);
+            });
+        }
+
+        async function callGroqAPI(apiKey, data) {
+            const prompt = `Anda adalah HR profesional dengan keahlian dalam recruitment. Analisis CV berikut untuk posisi ${data.jobPosition}.
+
+PERSYARATAN POSISI:
+Hard Skills Wajib: ${data.hardSkills}
+Soft Skills: ${data.softSkills}
+Catatan Tambahan: ${data.additionalNotes || '-'}
+
+ISI CV KANDIDAT:
+${data.cvContent}
+
+Berikan analisis dalam format JSON berikut:
+{
+    "score": 0-100,
+    "recommendation": "Lanjutkan Proses" | "Pertimbangkan" | "Tidak Lanjut",
+    "strengths": ["point 1", "point 2", ...],
+    "weaknesses": ["point 1", "point 2", ...],
+    "skillsAnalysis": {
+        "matched": ["skill 1", "skill 2"],
+        "missing": ["skill 1", "skill 2"],
+        "additional": ["skill 1", "skill 2"]
+    },
+    "experienceAnalysis": "analisis detail pengalaman",
+    "recommendationDetail": "penjelasan rekomendasi lengkap dengan next step",
+    "interviewQuestions": ["pertanyaan 1", "pertanyaan 2", "pertanyaan 3"]
+}
+
+Pastikan score realistis berdasarkan kecocokan aktual. Jangan ragu memberikan score rendah jika tidak cocok. Berikan analisis yang jujur dan konstruktif.`;
+
+            const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${apiKey}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({
+                    model: 'llama-3.3-70b-versatile',
+                    messages: [
+                        {
+                            role: 'system',
+                            content: 'Anda adalah HR AI yang ahli dalam analisis CV dan recruitment. Berikan analisis objektif, detail, dan profesional.'
+                        },
+                        {
+                            role: 'user',
+                            content: prompt
+                        }
+                    ],
+                    temperature: 0.3,
+                    max_tokens: 4000
+                })
+            });
+
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error?.message || 'Gagal menganalisis CV');
+            }
+
+            const result = await response.json();
+            const content = result.choices[0].message.content;
+            
+            // Extract JSON from response
+            const jsonMatch = content.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) {
+                throw new Error('Format respons tidak valid');
+            }
+
+            return JSON.parse(jsonMatch[0]);
+        }
+
+        function displayResults(result) {
+            analysisResult = result;
+            
+            document.getElementById('loadingState').classList.add('hidden');
+            document.getElementById('results').classList.remove('hidden');
+
+            // Animate score
+            const score = result.score;
+            const circle = document.getElementById('scoreCircle');
+            const circumference = 339.292;
+            const offset = circumference - (score / 100) * circumference;
+            
+            setTimeout(() => {
+                circle.style.strokeDashoffset = offset;
+            }, 100);
+
+            // Animate number
+            animateValue('scoreValue', 0, score, 1500);
+
+            // Set colors based on score
+            const badge = document.getElementById('recommendationBadge');
+            const recText = document.getElementById('recommendationText');
+            
+            if (score >= 80) {
+                badge.className = 'inline-flex items-center px-6 py-3 rounded-full text-white font-bold text-lg shadow-lg transform transition-all hover:scale-105 bg-gradient-to-r from-green-500 to-emerald-600';
+                recText.textContent = 'Lanjutkan Proses';
+            } else if (score >= 60) {
+                badge.className = 'inline-flex items-center px-6 py-3 rounded-full text-white font-bold text-lg shadow-lg transform transition-all hover:scale-105 bg-gradient-to-r from-yellow-500 to-orange-500';
+                recText.textContent = 'Pertimbangkan';
+            } else {
+                badge.className = 'inline-flex items-center px-6 py-3 rounded-full text-white font-bold text-lg shadow-lg transform transition-all hover:scale-105 bg-gradient-to-r from-red-500 to-pink-600';
+                recText.textContent = 'Tidak Lanjut';
+            }
+
+            // Fill strengths
+            const strengthsList = document.getElementById('strengthsList');
+            strengthsList.innerHTML = result.strengths.map(s => 
+                `<li class="flex items-start"><i class="fas fa-check-circle mt-1 mr-2 text-green-500"></i><span>${s}</span></li>`
+            ).join('');
+
+            // Fill weaknesses
+            const weaknessesList = document.getElementById('weaknessesList');
+            weaknessesList.innerHTML = result.weaknesses.map(w => 
+                `<li class="flex items-start"><i class="fas fa-times-circle mt-1 mr-2 text-red-500"></i><span>${w}</span></li>`
+            ).join('');
+
+            // Recommendation detail
+            document.getElementById('recommendationDetail').textContent = result.recommendationDetail;
+
+            // Skills analysis
+            const skillsDiv = document.getElementById('skillsAnalysis');
+            skillsDiv.innerHTML = `
+                <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                    <span class="text-sm font-medium text-green-800">Skill Cocok</span>
+                    <div class="flex flex-wrap gap-2 justify-end">
+                        ${result.skillsAnalysis.matched.map(s => `<span class="px-2 py-1 bg-green-200 text-green-800 rounded text-xs">${s}</span>`).join('') || '<span class="text-xs text-gray-500">-</span>'}
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                    <span class="text-sm font-medium text-red-800">Skill Kurang</span>
+                    <div class="flex flex-wrap gap-2 justify-end">
+                        ${result.skillsAnalysis.missing.map(s => `<span class="px-2 py-1 bg-red-200 text-red-800 rounded text-xs">${s}</span>`).join('') || '<span class="text-xs text-gray-500">-</span>'}
+                    </div>
+                </div>
+                <div class="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                    <span class="text-sm font-medium text-blue-800">Skill Tambahan</span>
+                    <div class="flex flex-wrap gap-2 justify-end">
+                        ${result.skillsAnalysis.additional.map(s => `<span class="px-2 py-1 bg-blue-200 text-blue-800 rounded text-xs">${s}</span>`).join('') || '<span class="text-xs text-gray-500">-</span>'}
+                    </div>
+                </div>
+            `;
+
+            // Experience analysis
+            document.getElementById('experienceAnalysis').textContent = result.experienceAnalysis;
+
+            // Scroll to results
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function animateValue(id, start, end, duration) {
+            const obj = document.getElementById(id);
+            const range = end - start;
+            const minTimer = 50;
+            let stepTime = Math.abs(Math.floor(duration / range));
+            stepTime = Math.max(stepTime, minTimer);
+            
+            let startTime = new Date().getTime();
+            let endTime = startTime + duration;
+            let timer;
+          
+            function run() {
+                let now = new Date().getTime();
+                let remaining = Math.max((endTime - now) / duration, 0);
+                let value = Math.round(end - (remaining * range));
+                obj.innerHTML = value + '%';
+                if (value == end) {
+                    clearInterval(timer);
+                }
+            }
+            
+            timer = setInterval(run, stepTime);
+            run();
+        }
+
+        function resetAnalysis() {
+            document.getElementById('results').classList.add('hidden');
+            document.getElementById('emptyState').classList.remove('hidden');
+            document.getElementById('cvText').value = '';
+            clearFile();
+            
+            // Keep job requirements for convenience
+        }
+
+        function printReport() {
+            window.print();
+        }
+    </script>
+</body>
+</html>
